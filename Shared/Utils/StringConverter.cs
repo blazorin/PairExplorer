@@ -42,7 +42,7 @@ public static class StringConverter
     {
         List<string> asciiSplit = StringConverter.Split(ascii, 64);
         
-        asciiSplit.RemoveRange(0, 7); // del index 0 al index 6
+        asciiSplit.RemoveRange(0, 6); // del index 0 al index 6
         
         for (int index = 0; index < asciiSplit.Count - 1; index++)
         {
@@ -55,14 +55,14 @@ public static class StringConverter
         switch (index) {
 
             case 0:
-                elem = elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
+                //elem = elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
                 break;
             case 1:
                 asciiSplit[0] += elem;
                 elem = "";
                 break;
             case 2:
-                asciiSplit[0] += elem.Substring(0, 31);
+                asciiSplit[0] += elem;
                 elem = "";
                 break;
             case 3:
@@ -70,11 +70,11 @@ public static class StringConverter
                 elem = "";
                 break;
             case 4:
-                asciiSplit[1] += elem.Substring(0, elem.Length - 1);
+                asciiSplit[1] += elem;
                 elem = "";
                 break;
             case 5:
-                asciiSplit[2] += elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
+                asciiSplit[2] += elem;
                 elem = "";
                 break;
             case 6:
@@ -82,7 +82,7 @@ public static class StringConverter
                 elem = "";
                 break;
             case 7:
-                asciiSplit[2] += elem.Substring(0, 31);
+                asciiSplit[2] += elem;
                 elem = "";
                 break;
             case 8:
@@ -90,11 +90,11 @@ public static class StringConverter
                 elem = "";
                 break;
             case 9:
-                asciiSplit[3] += elem.Substring(0, elem.Length - 1);
+                asciiSplit[3] += elem;
                 elem = "";
                 break;
             case 10:
-                asciiSplit[4] += elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
+                asciiSplit[4] += elem;
                 elem = "";
                 break;
             case 11:
@@ -102,7 +102,7 @@ public static class StringConverter
                 elem = "";
                 break;
             case 12:
-                asciiSplit[4] += elem.Substring(0, 31);
+                asciiSplit[4] += elem;
                 elem = "";
                 break;
             case 13:
@@ -110,11 +110,11 @@ public static class StringConverter
                 elem = "";
                 break;
             case 14:
-                asciiSplit[5] += elem.Substring(0, elem.Length - 1);
+                asciiSplit[5] += elem;
                 elem = "";
                 break;
             case 15:
-                asciiSplit[6] += elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
+                asciiSplit[6] += elem;
                 elem = "";
                 break;
             case 16:
@@ -122,7 +122,7 @@ public static class StringConverter
                 elem = "";
                 break;
             case 17:
-                asciiSplit[6] += elem.Substring(0, 31);
+                asciiSplit[6] += elem;
                 elem = "";
                 break;
             case 18:
@@ -130,11 +130,11 @@ public static class StringConverter
                 elem = "";
                 break;
             case 19:
-                asciiSplit[7] += elem.Substring(0, elem.Length - 1);
+                asciiSplit[7] += elem;
                 elem = "";
                 break;
             case 20:
-                asciiSplit[8] += elem.Substring(elem.IndexOf("0x", StringComparison.Ordinal), elem.Length);
+                asciiSplit[8] += elem;
                 elem = "";
                 break;
             case 21:
@@ -142,7 +142,7 @@ public static class StringConverter
                 elem = "";
                 break;
             case 22:
-                asciiSplit[8] += elem.Substring(0, 31);
+                asciiSplit[8] += elem;
                 elem = "";
                 break;
             case 23:
@@ -150,17 +150,23 @@ public static class StringConverter
                 elem = "";
                 break;
             case 24:
-                asciiSplit[9] += elem.Substring(0, elem.Length - 1);
+                asciiSplit[9] += elem;
                 elem = "";
                 break;
             default:
                 break;
             
         }
-        
-         // as is copied by value in this case, not by reference like on C++
+
+        // as is copied by value in this case, not by reference like on C++
          asciiSplit[index] = elem;
          
+        }
+
+        if (asciiSplit.Count > 10)
+        {
+            asciiSplit[9] += asciiSplit[24];
+            asciiSplit[24] = "";
         }
         
         // remove unused elems
