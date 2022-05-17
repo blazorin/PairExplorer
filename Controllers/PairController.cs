@@ -46,7 +46,7 @@ public class PairController : ControllerBase
         return Ok(true);
     }
 
-    [HttpGet("get/{factoryAddr}/{indexFrom:int}/{indexTo:int}")]
+    [HttpGet("get/{factoryAddr}/{indexFrom:int}/{positionTo:int}")]
     public async Task<IActionResult> GetPairs(string factoryAddr, int indexFrom, int positionTo)
     {
         IEnumerable<PairDto> ourPairs = await _pairServices.GetPairs(factoryAddr, indexFrom, positionTo);
