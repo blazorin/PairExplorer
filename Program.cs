@@ -1,24 +1,66 @@
+using Model.Extensions;
+using System.Text.Json;
+using Model.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// enable IConfiguration
+IConfiguration configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build();
+builder.Services.AddSingleton<IConfiguration>(configuration);
+
+ModelServices.AddMauiPModelServices(builder.Services);
+
+// CORS (before SignalR)
+builder.Services.AddCors(options => {
+    options.AddDefaultPolicy(policyBuilder => policyBuilder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+});
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (true)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+// Comprobar si no está creada, crearla.
+using (var db = new ExplorerContext())
+{
+    db.Database.EnsureCreated();
+}
+
+
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        await next.Invoke();
+        Console.WriteLine(
+            $"{DateTime.Now.Hour} : {DateTime.Now.Minute} : {DateTime.Now.Second} - response: {context.Response.StatusCode}");
+    });
+}
+
+// Handles exceptions and generates a custom response body
+app.UseExceptionHandler("/errors/500");
+
+
+// Handles non-success status codes with empty body
+app.UseStatusCodePagesWithReExecute("/errors/{0}");
+
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+app.UseRouting();
+
+// CORS
+app.UseCors();
+
 
 app.MapControllers();
 
