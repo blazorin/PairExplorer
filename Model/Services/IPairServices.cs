@@ -1,10 +1,11 @@
 using Model.Data;
+using Shared.Dto;
 
 namespace Model.Services;
 
 public interface IPairServices
 {
-    Task<IEnumerable<Pair>> GetPairs(string factoryAddr, int indexFrom, int indexTo);
+    Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int indexFrom, int positionTo);
 
     Task<int> GetPairsCount(string factoryAddr);
 

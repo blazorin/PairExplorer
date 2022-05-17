@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Mvc;
 using Model.Services;
 using PairServer;
 using Shared.ApiErrors;
+using Shared.Dto;
 
 namespace PairServer.Controllers;
 
 [ApiController]
-[Route("[controller]")]
+[Route("v1/explorer")]
 public class PairController : ControllerBase
 {
 
@@ -16,12 +17,13 @@ public class PairController : ControllerBase
         _pairServices = pairServices;
     }
 
-    [HttpGet]
+    [HttpGet("status")]
     public IActionResult Status()
     {
         return Ok(Flow.ExplorerRunning);
     }
-
+    
+    [HttpGet("resume")]
     public IActionResult ResumeAll()
     {
         if (Flow.ExplorerRunning)
@@ -32,7 +34,8 @@ public class PairController : ControllerBase
 
         return Ok(true);
     }
-
+    
+    [HttpGet("stop")]
     public IActionResult StopAll()
     {
         if (!Flow.ExplorerRunning)
@@ -42,4 +45,19 @@ public class PairController : ControllerBase
 
         return Ok(true);
     }
+
+    [HttpGet("get/{factoryAddr}/{indexFrom:int}/{indexTo:int}")]
+    public async Task<IActionResult> GetPairs(string factoryAddr, int indexFrom, int positionTo)
+    {
+        IEnumerable<PairDto> ourPairs = await _pairServices.GetPairs(factoryAddr, indexFrom, positionTo);
+
+        if (!ourPairs.Any())
+            return BadRequest(new InternalServerError("ourPairs_is_empty"));
+
+        return Ok(ourPairs);
+    }
+    
+    [HttpGet("count/{factoryAddr}")]
+    public async Task<IActionResult> CountPairs(string factoryAddr) => Ok(await _pairServices.GetPairsCount(factoryAddr));
+    
 }

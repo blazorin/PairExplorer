@@ -8,7 +8,7 @@ namespace PairServer.Controllers;
 [Route("errors")]
 public class ErrorsController : ControllerBase
 {
-    [Route("{code}")]
+    [HttpGet("{code:int}")]
     public Task<ObjectResult> Error(int code)
     {
         HttpStatusCode parsedCode = (HttpStatusCode)code;

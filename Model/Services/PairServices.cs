@@ -1,21 +1,43 @@
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Model.Data;
+using Shared.Dto;
 
 namespace Model.Services;
 
 public class PairServices : IPairServices
 {
-    public Task<IEnumerable<Pair>> GetPairs(string factoryAddr, int indexFrom, int indexTo)
+
+    private readonly ExplorerContext _context;
+    private readonly IMapper _mapper;
+    public PairServices(ExplorerContext context, IMapper mapper)
     {
-        throw new NotImplementedException();
+        _context = context;
+        _mapper = mapper;
+    }
+    
+    public async Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int indexFrom, int positionTo)
+    {
+        List<Pair> pairs = await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr)
+            .Skip(indexFrom).Take(positionTo).ToListAsync();
+
+        return _mapper.Map<List<PairDto>>(pairs) ?? new List<PairDto>();
     }
 
-    public Task<int> GetPairsCount(string factoryAddr)
+    public async Task<int> GetPairsCount(string factoryAddr)
     {
-        throw new NotImplementedException();
+        return await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr).CountAsync();
     }
 
-    public Task<bool> SavePairs(IEnumerable<Pair> pairsToSave)
+    public async Task<bool> SavePairs(IEnumerable<Pair> pairsToSave)
     {
-        throw new NotImplementedException();
+        var toSave = pairsToSave as Pair[] ?? pairsToSave.ToArray();
+        if (pairsToSave is null || toSave.Any())
+            return false;
+
+        await _context.Pairs.AddRangeAsync(toSave);
+        await _context.SaveChangesAsync();
+
+        return true;
     }
 }
