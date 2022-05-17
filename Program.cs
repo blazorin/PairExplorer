@@ -67,6 +67,6 @@ app.UseCors();
 app.MapControllers();
 
 // Start Flow
-Task.Run(Flow.Start);
+Task.Run(Flow.StartupStart);
 
 app.Run();

@@ -17,6 +17,7 @@ public class ExplorerContext : DbContext
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Pair>().HasKey(p => p.PairAddr);
+        model.Entity<Pair>().HasIndex(p => p.RouterFactoryAddr).IsUnique(false);
         
         // Demo Pair
         model.Entity<Pair>().HasData(new Pair

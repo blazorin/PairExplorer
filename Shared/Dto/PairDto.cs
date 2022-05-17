@@ -3,6 +3,7 @@ namespace Shared.Dto;
 public class PairDto
 {
     public string PairAddr { get; set; }
+    public string RouterFactoryAddr { get; set; }
 
     
     public string Token0Addr { get; set; }

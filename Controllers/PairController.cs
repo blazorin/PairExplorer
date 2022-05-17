@@ -22,21 +22,21 @@ public class PairController : ControllerBase
         return Ok(Flow.ExplorerRunning);
     }
 
-    public IActionResult Resume()
+    public IActionResult ResumeAll()
     {
         if (Flow.ExplorerRunning)
-            return BadRequest(new InternalServerError("flow_already_running"));
+            return BadRequest(new InternalServerError("explorer_already_running"));
 
         Flow.ExplorerRunning = true;
-        Task.Run(Flow.Start);
+        Task.Run(Flow.StartupStart);
 
         return Ok(true);
     }
 
-    public IActionResult Stop()
+    public IActionResult StopAll()
     {
         if (!Flow.ExplorerRunning)
-            return BadRequest(new InternalServerError("flow_not_running"));
+            return BadRequest(new InternalServerError("explorer_not_running"));
 
         Flow.ExplorerRunning = false;
 
