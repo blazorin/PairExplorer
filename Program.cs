@@ -1,6 +1,7 @@
 using Model.Extensions;
 using System.Text.Json;
 using Model.Data;
+using PairServer;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,7 @@ IConfiguration configuration = new ConfigurationBuilder().AddJsonFile("appsettin
 builder.Services.AddSingleton<IConfiguration>(configuration);
 
 ModelServices.AddMauiPModelServices(builder.Services);
+Flow.ConnectServiceProvider(builder.Services);
 
 // CORS (before SignalR)
 builder.Services.AddCors(options => {
@@ -63,5 +65,8 @@ app.UseCors();
 
 
 app.MapControllers();
+
+// Start Flow
+Task.Run(Flow.Start);
 
 app.Run();
