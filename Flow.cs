@@ -72,7 +72,8 @@ public static class Flow
                 // string hexDemo = PolyHex.ToHex(20);
                 //string deemo = StringConverter.Remove0x("0xaababab");
 
-                string uri = "http://" + Constants.IP + ":" + Constants.WebPort + "/";
+                //string uri = "http://" + Constants.IP + ":" + Constants.WebPort + "/";
+                string uri = "https://polygon-rpc.com/";
                 
                 // HTTP Client
                 HttpClient client = new HttpClient {BaseAddress = new Uri(uri)};

@@ -1,4 +1,5 @@
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using Model.Data;
 using Shared.Dto;
@@ -51,5 +52,19 @@ public class PairServices : IPairServices
         await _context.SaveChangesAsync();
 
         return true;
+    }
+
+    public async Task<bool> PairExists(string pairAddr) => await _context.Pairs.AnyAsync(p => p.PairAddr == pairAddr);
+    
+    public async Task<PairDto?> GetPairDataFromAddr(string pairAddr)
+    {
+        if (await PairExists(pairAddr))
+            return await
+                _context.Pairs
+                    .Where(p => p.PairAddr == pairAddr)
+                    .ProjectTo<PairDto>(_mapper.ConfigurationProvider)
+                    .FirstOrDefaultAsync();
+
+        return null;
     }
 }

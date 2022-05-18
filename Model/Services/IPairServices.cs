@@ -11,4 +11,7 @@ public interface IPairServices
 
     Task<bool> SavePairs(IEnumerable<Pair> pairsToSave);
 
+    Task<bool> PairExists(string pairAddr);
+
+    Task<PairDto?> GetPairDataFromAddr(string pairAddr);
 }
