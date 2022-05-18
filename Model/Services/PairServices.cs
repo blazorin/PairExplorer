@@ -26,13 +26,25 @@ public class PairServices : IPairServices
 
     public async Task<int> GetPairsCount(string factoryAddr)
     {
-        return await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr).CountAsync();
+        int result;
+
+        try
+        {
+            result = await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr).CountAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"PairsCount for Factory: {factoryAddr} coulnt be obtained, so we assume its 0. \n");
+            result = 0;
+        }
+        
+        return result;
     }
 
     public async Task<bool> SavePairs(IEnumerable<Pair> pairsToSave)
     {
         var toSave = pairsToSave as Pair[] ?? pairsToSave.ToArray();
-        if (pairsToSave is null || toSave.Any())
+        if (pairsToSave is null || !toSave.Any())
             return false;
 
         await _context.Pairs.AddRangeAsync(toSave);

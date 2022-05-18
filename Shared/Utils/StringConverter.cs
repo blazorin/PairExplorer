@@ -175,4 +175,21 @@ public static class StringConverter
         return asciiSplit;
     }
 
+    public static string Remove0x(string? str)
+    {
+        return str[2..];
+    }
+
+    public static string ToGoodABI(string str)
+    {
+        if (str.Length != 140) 
+            return str;
+        
+        str = str.Remove(20, 1);
+        str = str.Remove(120, 1);
+
+        return str;
+    }
+    
+
 }
