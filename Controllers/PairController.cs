@@ -61,12 +61,12 @@ public class PairController : ControllerBase
     public async Task<IActionResult> CountPairs(string factoryAddr) => Ok(await _pairServices.GetPairsCount(factoryAddr));
 
     [HttpGet("exists/{pairAddr}")]
-    public async Task<IActionResult> PairExists(string pairAddr) => Ok(await _pairServices.PairExists(pairAddr));
+    public async Task<IActionResult> PairExists(string pairAddr) => Ok(await _pairServices.PairExists(pairAddr.ToLower()));
     
     [HttpGet("pair/{pairAddr}")]
     public async Task<IActionResult> GetPairDataByAddress(string pairAddr)
     {
-        PairDto? possiblePairData = await _pairServices.GetPairDataFromAddr(pairAddr);
+        PairDto? possiblePairData = await _pairServices.GetPairDataFromAddr(pairAddr.ToLower());
         
         if (possiblePairData is null)
             return BadRequest(new InternalServerError("pair_not_found"));
