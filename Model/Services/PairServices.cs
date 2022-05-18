@@ -16,10 +16,10 @@ public class PairServices : IPairServices
         _mapper = mapper;
     }
     
-    public async Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int indexFrom, int positionTo)
+    public async Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int positionFrom, int ammounToTake)
     {
         List<Pair> pairs = await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr)
-            .Skip(indexFrom).Take(positionTo).ToListAsync();
+            .Skip(positionFrom).Take(ammounToTake).ToListAsync();
 
         return _mapper.Map<List<PairDto>>(pairs) ?? new List<PairDto>();
     }

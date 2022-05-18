@@ -5,7 +5,7 @@ namespace Model.Services;
 
 public interface IPairServices
 {
-    Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int indexFrom, int positionTo);
+    Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int positionFrom, int ammounToTake);
 
     Task<int> GetPairsCount(string factoryAddr);
 

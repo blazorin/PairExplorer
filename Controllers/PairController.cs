@@ -46,10 +46,10 @@ public class PairController : ControllerBase
         return Ok(true);
     }
 
-    [HttpGet("get/{factoryAddr}/{indexFrom:int}/{positionTo:int}")]
-    public async Task<IActionResult> GetPairs(string factoryAddr, int indexFrom, int positionTo)
+    [HttpGet("get/{factoryAddr}/{positionFrom:int}/{ammounToTake:int}")]
+    public async Task<IActionResult> GetPairs(string factoryAddr, int positionFrom, int ammounToTake)
     {
-        IEnumerable<PairDto> ourPairs = await _pairServices.GetPairs(factoryAddr, indexFrom, positionTo);
+        IEnumerable<PairDto> ourPairs = await _pairServices.GetPairs(factoryAddr, positionFrom, ammounToTake);
 
         if (!ourPairs.Any())
             return BadRequest(new InternalServerError("ourPairs_is_empty"));
