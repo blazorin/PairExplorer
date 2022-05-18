@@ -130,7 +130,7 @@ public static class Flow
                 }
 
                 await Flow.SavePairsToDb(fetchedPairs, factoryAddr, pairServices);
-                await Task.Delay(300);
+                await Task.Delay(30);
             }
 
         });

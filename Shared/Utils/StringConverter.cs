@@ -182,11 +182,14 @@ public static class StringConverter
 
     public static string ToGoodABI(string str)
     {
-        if (str.Length != 140) 
+        if (str.Length <= 138)
             return str;
         
-        str = str.Remove(20, 1);
-        str = str.Remove(120, 1);
+        while (str.Length > 138)
+        {
+            str = str.Remove(20, 1);
+            str = str.Remove(120, 1);
+        }
 
         return str;
     }
