@@ -68,7 +68,9 @@ public static class Flow
 
         foreach (var (factory, _) in FactoryToContractMap)
         {
-            if (!PairServicesForReservesTuple.Any()) // :-)
+            (string, IPairServices?) possiblePreviousFactory = PairServicesForReservesTuple.FirstOrDefault(e => e.Item1 == factory);
+            
+            if (string.IsNullOrEmpty(possiblePreviousFactory.Item1))
             {
                 int reservesThreads = Constants.ReservesThreads / FactoryToContractMap.Count;
                 
