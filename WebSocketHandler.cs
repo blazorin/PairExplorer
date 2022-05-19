@@ -24,7 +24,6 @@ public static class WebSocketHandler
             {
                 client.ReconnectTimeout = TimeSpan.FromSeconds(30);
 
-
                 client.ReconnectionHappened.Subscribe(info =>
                 {
                     Console.WriteLine("Reconnection happened, type: " + info.Type);
@@ -44,11 +43,18 @@ public static class WebSocketHandler
                     string data = msg.Text;
                     JObject txObject = JObject.Parse(data);
 
-                    Flow.DoReservesWsLogic(txObject);
+                    if (String.Equals(txObject["topics"][0].ToString(), Constants.SwapSignatureFilter, StringComparison.CurrentCultureIgnoreCase))
+                        Flow.DoReservesWsLogic(txObject);
                 });
 
 
                 client.Start();
+                
+                if (!FirstMessage && client.IsRunning)
+                {
+                    string data = "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"logs\"]}"; // Register to logs
+                    client.Send(data);
+                }
                 
                 exitEvent.WaitOne();
             }
