@@ -193,6 +193,11 @@ public static class StringConverter
 
         return str;
     }
+
+    public static string CleanWsAddress(string addr)
+    {
+        return addr.Remove(2, 24);
+    }
     
 
 }
