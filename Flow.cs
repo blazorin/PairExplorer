@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.VisualBasic.CompilerServices;
@@ -13,16 +14,21 @@ public static class Flow
 {
     private static IServiceProvider? _serviceProvider;
 
-    public static bool ExplorerRunning;
+    public static bool ExplorerRunning; // Global Switch
+    
+    public static bool UpdatingReserves; // Global Switch
 
     private static readonly Dictionary<string, string> FactoryToContractMap = new()
     {
-        {"0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32", "0x04d8390738e5bef4b274950f93591dd8b16d21c4"}, //Quickswap
-        {"0xc35DADB65012eC5796536bD9864eD8773aBc74C4", "0x9A7111FAc4C86da0b846Ea0b3205E32BDAb54BEE"} //Sushiswap Polygon
+        {"0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32", "0x1af4234a5895ed3a04621d2a844deb2b27286109"}, //Quickswap
+        {"0xc35DADB65012eC5796536bD9864eD8773aBc74C4", "0x9a3590d31e23d85058ad9b5dd7a35c7fc023fa7c"} //Sushiswap Polygon
     };
 
     private static readonly Dictionary<string, IPairServices?> FactoryToPairServiceMap = new();
-    
+
+    public static List<(string, IPairServices?)> PairServicesForReservesTuple = new();
+    public static Dictionary<string, bool> FactoryReservesStatusMap = new();
+
     private static Random rnd = new (); 
 
     public static void ConnectServiceProvider(IServiceCollection serviceCollection)
@@ -37,27 +43,68 @@ public static class Flow
         
         foreach (var (factory, _) in FactoryToContractMap)
         {
-            var scope = _serviceProvider.CreateScope();
-            FactoryToPairServiceMap.Add(factory, (IPairServices)scope.ServiceProvider.GetService(typeof(IPairServices))!);
+            if (!FactoryToPairServiceMap.Any())
+            {
+                var scope = _serviceProvider.CreateScope();
+                
+                FactoryToPairServiceMap.Add(factory,
+                    (IPairServices)scope.ServiceProvider.GetService(typeof(IPairServices))!);
+            }
 
             Task.Run(() => Start(factory));
-            Console.WriteLine(factory);
+            //Console.WriteLine(factory);
+        }
+
+        return true;
+    }
+
+    /**
+     * This method needs to be started from API controller
+     */
+    public static async Task<bool> StartReservesTask()
+    {
+        UpdatingReserves = true;
+        await Task.Delay(1000);
+
+        foreach (var (factory, _) in FactoryToContractMap)
+        {
+            if (!PairServicesForReservesTuple.Any()) // :-)
+            {
+                int reservesThreads = Constants.ReservesThreads / FactoryToContractMap.Count;
+                
+                Console.WriteLine($"Hey, no PairServices for StartReservesTask, creating {reservesThreads} for each\n");
+
+                for (int i = 0; i < reservesThreads; i++)
+                {
+                    var scope = _serviceProvider.CreateScope();
+
+                    (string, IPairServices?) tuple = (factory,
+                        (IPairServices)scope.ServiceProvider.GetService(typeof(IPairServices))!);
+                    
+                    PairServicesForReservesTuple.Add(tuple);
+                    
+                    Console.WriteLine($"PairServicesForReservesMap for: {factory} at: {i}\n");
+                    await Task.Delay(50); // Breathe air
+                }
+            }
+
+            Task.Run(() => UpdateReservesHard(factory));
         }
 
         return true;
     }
     
     #pragma warning disable CS4014
-    public static async Task<bool> Start(string factoryAddr)
+    private static async Task<bool> Start(string factoryAddr)
     {
         // Inject PairServices
-        IPairServices pairServices = FactoryToPairServiceMap[factoryAddr]; // to avoid Singleton on DbContext so we can run concurrent DB operations.
+        IPairServices? pairServices = FactoryToPairServiceMap[factoryAddr]; // to avoid Singleton on DbContext so we can run concurrent DB operations.
         string contractAddr = FactoryToContractMap[factoryAddr];
 
-        if (string.IsNullOrEmpty(contractAddr))
+        if (string.IsNullOrEmpty(contractAddr) || pairServices is null)
             return false;
         
-        Console.WriteLine("\n Explorer started for factory: " + factoryAddr + "\nWith contract: " + contractAddr + "\n");
+        Console.WriteLine("\nExplorer has started for factory: " + factoryAddr + "\nWith contract: " + contractAddr + "\n");
         
         // Guarantee its not running sync
         Task.Run(async () =>
@@ -128,6 +175,7 @@ public static class Flow
                 if (!fetchedPairs.Any() || fetchedPairs.Count() != 10)
                 {
                     Console.WriteLine("Error cleaning ASCII, fetchedPairs.Count: " + fetchedPairs.Count() + "\n");
+                    break;
                 }
 
                 await Flow.SavePairsToDb(fetchedPairs, factoryAddr, pairServices);
@@ -136,13 +184,131 @@ public static class Flow
 
         });
 
+        Console.WriteLine("\nAll Explorers launched.\n");
+        
+        return true;
+    }
+
+    private static async Task<bool> UpdateReservesHard(string factoryAddr)
+    {
+        await Task.Delay(5000); // 5S delay between each.
+        
+        // Inject PairServices
+        IPairServices? firstPairServices = PairServicesForReservesTuple.FirstOrDefault(e => e.Item1 == factoryAddr).Item2; // first is used to fetch all Pairs for this factory address
+        string contractAddr = FactoryToContractMap[factoryAddr];
+
+        if (string.IsNullOrEmpty(contractAddr) || firstPairServices is null)
+            return false;
+
+        string[]? everyPairAddrForFactory = await firstPairServices.GetAllPairs(factoryAddr);
+        if (everyPairAddrForFactory is null)
+        {
+            Console.WriteLine($"Hm? everyPairForFactory was empty for {factoryAddr} ,exiting this proccess...\n");
+            return false;
+        }
+
+
+        Console.WriteLine("\nUpdateReservesHard has started for factory: " + factoryAddr + "\nAmount: " + everyPairAddrForFactory.Length + "\n");
+        FactoryReservesStatusMap.Add(factoryAddr, true);
+        
+        await Task.Delay(2000);
+        
+        // The fun part!
+        int currentPairAddrIndex = 0;
+        
+        foreach ((string factoryInside, IPairServices? pairServices) in PairServicesForReservesTuple)
+        {
+            if (factoryInside != factoryAddr) // (not for this factory)
+                continue;
+            
+            // Guarantee its not running sync
+            Task.Run(async () =>
+            {
+                while (UpdatingReserves && FactoryReservesStatusMap[factoryAddr])
+                {
+                    if (currentPairAddrIndex >= everyPairAddrForFactory.Length - 1)
+                        currentPairAddrIndex = 0; // Start over!
+                    
+                    string pairAddr = everyPairAddrForFactory[currentPairAddrIndex++]; // Best way to avoid using incorrect index bc of this amount of concurrency.
+                    
+                    string uri = "https://polygon-rpc.com/";
+                    
+                    // HTTP Client
+                    HttpClient client = new HttpClient {BaseAddress = new Uri(uri)};
+                    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+
+                    string request = $"0x2923a16d000000000000000000000000{StringConverter.Remove0x(pairAddr)}";
+                    
+                    string gas = "0xBA43B7400"; // 800.000
+
+                    string jsonPayload = "{\n" +
+                                         "\t\"jsonrpc\":\"2.0\",\n" +
+                                         "\t\"method\":\"eth_call\",\n" +
+                                         "\t\"params\":[\n" +
+                                         "        {\n" +
+                                         "\"to\": \""+ contractAddr + "\",\n" +
+                                         "\"gas\": \""+ gas + "\",\n" +
+                                         "\"data\": \""+request+"\"\n" +
+                                         "        }, \n" +
+                                         "    \"latest\"\n" +
+                                         "    ],\n" +
+                                         "\t\"id\":" + rnd.Next(10, 600) + "\n" +
+                                         "}";
+                    
+                    var response = await client.SendAsync(
+                        new HttpRequestMessage(HttpMethod.Post, "") 
+                            {Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json")});
+                    
+                    // Request Executed, now we threat the results
+                    
+                    JObject jsonObj = JObject.Parse(await response.Content.ReadAsStringAsync());
+                    
+                    if (!response.IsSuccessStatusCode || jsonObj.ContainsKey("error"))
+                    {
+                        Console.WriteLine("Error on Flow Request (prob Exec reverted) \n " + "Json Payload: " + jsonPayload +
+                                          "\n" + "PairAddr: " + pairAddr + "\n" + "Contract: "
+                                          + contractAddr + "\n \n" +  "Response: " + jsonObj + "\n \n");
+                        break; // This factory pairs are now ready to update reserves.
+                    }
+
+                    string abiResponse = StringConverter.Remove0x(jsonObj["result"]?.ToString());
+                    if (string.IsNullOrEmpty(abiResponse) || abiResponse.Length < 10)
+                    {
+                        Console.WriteLine("Error on ABI decode: " + abiResponse);
+                        break;
+                    }
+
+                    List<string> parsedReserves = ParseReservesABI(abiResponse);
+
+                    if (!parsedReserves.Any())
+                    {
+                        Console.WriteLine("Error cleaning ASCII, parsedReserves.Length: " + parsedReserves.Count() + "\n");
+                        continue;
+                    }
+
+                    bool result = await pairServices?.UpdatePairReserves(pairAddr, parsedReserves);
+                    if (!result)
+                    {
+                        Console.WriteLine("HEY! Something went wrong on UpdatePairReserves");
+                        continue;
+                    }
+
+                    await Task.Delay(50);
+                    
+                    Console.WriteLine($"Updated reserves for: {pairAddr} , T0: {parsedReserves[0]} , T1: {parsedReserves[1]} , currentPairAddrIndex: {currentPairAddrIndex}\n");
+                }
+
+            });
+        }
+        
+        Console.WriteLine("\nAll Reserves Tasks launched.\n");
 
         return true;
     }
     #pragma warning restore CS4014
-
-
-    public static async Task<bool> SavePairsToDb(IEnumerable<string> stringPairs, string factoryAddr, IPairServices pairServices)
+    
+    private static async Task<bool> SavePairsToDb(IEnumerable<string> stringPairs, string factoryAddr, IPairServices pairServices)
     {
         if (stringPairs is null || !stringPairs.Any())
             return false;
@@ -159,5 +325,19 @@ public static class Flow
             Console.WriteLine(readyPairs.Count() + " (ERROR) Pairs NOT saved for factory: " + factoryAddr + "\n");
         
         return true;
+    }
+
+    private static List<string> ParseReservesABI(string abi)
+    {
+        List<string> splittedElems = StringConverter.Split(abi, 64);
+        
+        if (!splittedElems.Any() || splittedElems.Count != 2)
+            return new ();
+        
+        
+        splittedElems[0] = PolyHex.FromHex(splittedElems[0]); // Reserve0
+        splittedElems[1] = PolyHex.FromHex(splittedElems[1]); // Reserve1
+
+        return splittedElems;
     }
 }

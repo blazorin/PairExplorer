@@ -67,4 +67,32 @@ public class PairServices : IPairServices
 
         return null;
     }
+
+    public async Task<string[]?> GetAllPairs(string factoryAddr)
+    {
+        if (await GetPairsCount(factoryAddr) != 0)
+            return await
+                _context.Pairs
+                    .Where(p => p.RouterFactoryAddr == factoryAddr)
+                    .Select(p => p.PairAddr) // This will speed up a lot
+                    .ToArrayAsync(); // Heavy!
+
+        return null;
+    }
+
+    public async Task<bool> UpdatePairReserves(string pairAddr, List<string> parsedReserves)
+    {
+        Pair? pairObj = await _context.Pairs
+            .Where(p => p.PairAddr == pairAddr).FirstOrDefaultAsync();
+
+        if (pairObj is null)
+            return false;
+
+        pairObj.Token0Reserves = parsedReserves[0];
+        pairObj.Token1Reserves = parsedReserves[1];
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
 }

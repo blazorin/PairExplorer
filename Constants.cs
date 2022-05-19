@@ -6,4 +6,6 @@ public static class Constants
     public const string WebPort = "8545";
 
     public const bool Secure = false;
+
+    public const int ReservesThreads = 300; // :-)
 }

@@ -73,4 +73,38 @@ public class PairController : ControllerBase
 
         return Ok(possiblePairData);
     }
+    
+    [HttpGet("reserves/status")]
+    public IActionResult ReservesStatus()
+    {
+        return Ok(Flow.UpdatingReserves);
+    }
+
+    
+    [HttpGet("reserves/start")]
+    public async Task<IActionResult> LaunchAllReservesTasks()
+    {
+        if (Flow.UpdatingReserves)
+            return BadRequest(new InternalServerError("reserve_update_already_running"));
+
+        Flow.UpdatingReserves = true;
+        Task.Run(Flow.StartReservesTask);
+
+        return Ok(true);
+    }
+    
+    [HttpGet("reserves/stop")]
+    public async Task<IActionResult> StopAllReservesTasks()
+    {
+        if (!Flow.UpdatingReserves)
+            return BadRequest(new InternalServerError("reserve_update_not_running"));
+
+        Flow.UpdatingReserves = false;
+        
+        // Reset these
+        Flow.PairServicesForReservesTuple = new();
+        Flow.FactoryReservesStatusMap = new();
+
+        return Ok(true);
+    }
 }

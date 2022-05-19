@@ -14,4 +14,8 @@ public interface IPairServices
     Task<bool> PairExists(string pairAddr);
 
     Task<PairDto?> GetPairDataFromAddr(string pairAddr);
+
+    Task<string[]?> GetAllPairs(string factoryAddr);
+
+    Task<bool> UpdatePairReserves(string pairAddr, List<string> parsedReserves);
 }
