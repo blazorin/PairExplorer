@@ -22,9 +22,13 @@ public static class Flow
 
     private static readonly Dictionary<string, (string, string)> FactoryToContractMap = new()
     {
-        { "0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32", ("0x1af4234a5895ed3a04621d2a844deb2b27286109", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff") }, //{Factory, Contract, Router}
         {
-            "0xc35DADB65012eC5796536bD9864eD8773aBc74C4", ("0x9a3590d31e23d85058ad9b5dd7a35c7fc023fa7c", "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
+            "0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32",
+            ("0x1af4234a5895ed3a04621d2a844deb2b27286109", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff")
+        }, //{Factory, Contract, Router}
+        {
+            "0xc35DADB65012eC5796536bD9864eD8773aBc74C4",
+            ("0x9a3590d31e23d85058ad9b5dd7a35c7fc023fa7c", "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
         } //Sushiswap Polygon
     };
 
@@ -33,7 +37,6 @@ public static class Flow
     public static List<(string, IPairServices?)> PairServicesForReservesTuple = new();
     public static Dictionary<string, bool> FactoryReservesStatusMap = new();
 
-    public static bool CanAcceptNewWsMessages;
     private static int CurrentWsPairServiceIndex = 0;
 
     private static Random rnd = new();
@@ -134,7 +137,7 @@ public static class Flow
                 //string deemo = StringConverter.Remove0x("0xaababab");
 
                 //string uri = "http://" + Constants.IP + ":" + Constants.WebPort + "/";
-                string uri = "https://polygon-rpc.com/";
+                string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
 
                 // HTTP Client
                 HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -235,9 +238,8 @@ public static class Flow
         {
             Console.WriteLine("WS mode enabled \n");
 
-            CanAcceptNewWsMessages = true;
             Task.Run(WebSocketHandler.Start);
-            
+
             return true;
         }
 
@@ -257,9 +259,11 @@ public static class Flow
                     if (currentPairAddrIndex >= everyPairAddrForFactory.Length - 1)
                         currentPairAddrIndex = 0; // Start over!
 
-                    string pairAddr = everyPairAddrForFactory[currentPairAddrIndex++]; // Best way to avoid using incorrect index bc of this amount of concurrency.
+                    string
+                        pairAddr = everyPairAddrForFactory[
+                            currentPairAddrIndex++]; // Best way to avoid using incorrect index bc of this amount of concurrency.
 
-                    string uri = "https://polygon-rpc.com/";
+                    string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
 
                     // HTTP Client
                     HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -339,7 +343,7 @@ public static class Flow
 
     public static Task DoReservesWsLogic(JObject txObject)
     {
-        if (!UpdatingReserves || !CanAcceptNewWsMessages)
+        if (!UpdatingReserves)
             return Task.FromResult(false);
 
         Task.Run(async () =>
@@ -349,18 +353,18 @@ public static class Flow
                 Console.WriteLine("PairServicesForReservesTuple is empty\n");
                 return;
             }
-            
-            string? pairAddr = txObject["address"]?.ToString().ToLower();
+
+            // Pair and Router addresses
+
+            string? pairAddr = txObject["params"]?["result"]?["address"]?.ToString().ToLower();
             if (string.IsNullOrEmpty(pairAddr) || pairAddr.Length < 5)
             {
                 Console.WriteLine("pairAddr was not valuable\n");
                 return;
             }
 
-            pairAddr = StringConverter.CleanWsAddress(pairAddr);
-            
-            
-            string? routerAddr = txObject["topics"]?[1]?.ToString().ToLower();
+
+            string? routerAddr = txObject["params"]?["result"]?["topics"]?[1]?.ToString().ToLower();
             if (string.IsNullOrEmpty(routerAddr) || routerAddr.Length < 5)
             {
                 Console.WriteLine("routerAddr was not valuable\n");
@@ -369,13 +373,16 @@ public static class Flow
 
             routerAddr = StringConverter.CleanWsAddress(routerAddr);
 
-            var kvp = FactoryToContractMap.FirstOrDefault(e =>
+
+            // Find possible Mapped Router
+
+            KeyValuePair<string, (string, string)> kvp = FactoryToContractMap.FirstOrDefault(e =>
                 string.Equals(e.Value.Item2, routerAddr, StringComparison.CurrentCultureIgnoreCase));
-            
-            
-            if (string.IsNullOrEmpty(kvp.Key))
+
+
+            if (kvp.Equals(default(KeyValuePair<string, (string, string)>)))
             {
-                Console.WriteLine("kvp.Key was not found\n");
+                Console.WriteLine($"kvp.Key was not found with routerAddr: {routerAddr}\n");
                 return;
             }
 
@@ -389,11 +396,11 @@ public static class Flow
                 Console.WriteLine("pairServices on WebSocket was null\n");
                 return;
             }
-            
+
             // Find contract addr
             string contractAddr = kvp.Value.Item1;
 
-            string uri = "https://polygon-rpc.com/";
+            string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
 
             // HTTP Client
             HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -459,7 +466,7 @@ public static class Flow
             await Task.Delay(50);
 
             Console.WriteLine(
-                $"Updated WS reserves for: {pairAddr} , T0: {parsedReserves[0]} , T1: {parsedReserves[1]} , currentPairAddrIndex: {CurrentWsPairServiceIndex}\n");
+                $"Updated WS reserves for: {pairAddr} , T0: {parsedReserves[0]} , T1: {parsedReserves[1]} , currentWsPairAddrIndex: {CurrentWsPairServiceIndex}\n");
         });
 
         return Task.FromResult(true);

@@ -10,8 +10,8 @@ namespace PairServer.Controllers;
 [Route("v1/explorer")]
 public class PairController : ControllerBase
 {
-
     private readonly IPairServices _pairServices;
+
     public PairController(IPairServices pairServices)
     {
         _pairServices = pairServices;
@@ -22,7 +22,7 @@ public class PairController : ControllerBase
     {
         return Ok(Flow.ExplorerRunning);
     }
-    
+
     [HttpGet("resume")]
     public IActionResult ResumeAll()
     {
@@ -34,7 +34,7 @@ public class PairController : ControllerBase
 
         return Ok(true);
     }
-    
+
     [HttpGet("stop")]
     public IActionResult StopAll()
     {
@@ -56,31 +56,33 @@ public class PairController : ControllerBase
 
         return Ok(ourPairs);
     }
-    
+
     [HttpGet("count/{factoryAddr}")]
-    public async Task<IActionResult> CountPairs(string factoryAddr) => Ok(await _pairServices.GetPairsCount(factoryAddr));
+    public async Task<IActionResult> CountPairs(string factoryAddr) =>
+        Ok(await _pairServices.GetPairsCount(factoryAddr));
 
     [HttpGet("exists/{pairAddr}")]
-    public async Task<IActionResult> PairExists(string pairAddr) => Ok(await _pairServices.PairExists(pairAddr.ToLower()));
-    
+    public async Task<IActionResult> PairExists(string pairAddr) =>
+        Ok(await _pairServices.PairExists(pairAddr.ToLower()));
+
     [HttpGet("pair/{pairAddr}")]
     public async Task<IActionResult> GetPairDataByAddress(string pairAddr)
     {
         PairDto? possiblePairData = await _pairServices.GetPairDataFromAddr(pairAddr.ToLower());
-        
+
         if (possiblePairData is null)
             return BadRequest(new InternalServerError("pair_not_found"));
 
         return Ok(possiblePairData);
     }
-    
+
     [HttpGet("reserves/status")]
     public IActionResult ReservesStatus()
     {
         return Ok(Flow.UpdatingReserves);
     }
 
-    
+
     [HttpGet("reserves/start")]
     public async Task<IActionResult> LaunchAllReservesTasks()
     {
@@ -92,7 +94,7 @@ public class PairController : ControllerBase
 
         return Ok(true);
     }
-    
+
     [HttpGet("reserves/stop")]
     public async Task<IActionResult> StopAllReservesTasks()
     {
@@ -100,7 +102,11 @@ public class PairController : ControllerBase
             return BadRequest(new InternalServerError("reserve_update_not_running"));
 
         Flow.UpdatingReserves = false;
-        
+
+        // Reset websocket
+        WebSocketHandler.InstanceRunning = false;
+        WebSocketHandler.FirstMessage = false;
+
         // Reset these
         Flow.PairServicesForReservesTuple = new();
         Flow.FactoryReservesStatusMap = new();

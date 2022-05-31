@@ -15,11 +15,20 @@ builder.Services.AddSwaggerGen();
 IConfiguration configuration = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build();
 builder.Services.AddSingleton<IConfiguration>(configuration);
 
+// Establecer config
+Constants.IP = configuration.GetValue<string>("Ip");
+Constants.WebPort = configuration.GetValue<string>("WebPort");
+Constants.SocketPort = configuration.GetValue<string>("SocketPort");
+Constants.ReservesThreads = configuration.GetValue<int>("HardThreads");
+Constants.SwapSignatureFilter = configuration.GetValue<string>("SwapSignatureFilter");
+
+
 ModelServices.AddMauiPModelServices(builder.Services);
 Flow.ConnectServiceProvider(builder.Services);
 
 // CORS (before SignalR)
-builder.Services.AddCors(options => {
+builder.Services.AddCors(options =>
+{
     options.AddDefaultPolicy(policyBuilder => policyBuilder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 });
 
