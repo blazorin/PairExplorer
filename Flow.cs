@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using Shared.Utils;
 using Model.Data;
 using Model.Utils;
+using Shared.Dto;
 
 namespace PairServer;
 
@@ -374,6 +375,13 @@ public static class Flow
             routerAddr = StringConverter.CleanWsAddress(routerAddr);
 
 
+            // Assign PairService
+
+            if (CurrentWsPairServiceIndex >= PairServicesForReservesTuple.Count - 1)
+                CurrentWsPairServiceIndex = 0; // back to zero
+
+            IPairServices? pairServices = PairServicesForReservesTuple[CurrentWsPairServiceIndex++].Item2;
+
             // Find possible Mapped Router
 
             KeyValuePair<string, (string, string)> kvp = FactoryToContractMap.FirstOrDefault(e =>
@@ -382,14 +390,36 @@ public static class Flow
 
             if (kvp.Equals(default(KeyValuePair<string, (string, string)>)))
             {
-                Console.WriteLine($"kvp.Key was not found with routerAddr: {routerAddr}\n");
-                return;
+                Console.WriteLine($"\nkvp.Key was not found with routerAddr: {routerAddr}\n" +
+                                  $"Attempting to fetch on known routers.\n");
+
+                bool knownRouterSuccesss = false;
+
+                foreach (var unused in FactoryToContractMap)
+                {
+                    PairDto? possiblePair = await pairServices.GetPairDataFromAddr(pairAddr);
+
+                    if (possiblePair is null)
+                        continue;
+
+                    kvp = FactoryToContractMap.FirstOrDefault(e =>
+                        string.Equals(e.Key, possiblePair.RouterFactoryAddr,
+                            StringComparison.CurrentCultureIgnoreCase));
+
+                    if (kvp.Equals(default(KeyValuePair<string, (string, string)>)))
+                        return;
+
+
+                    // Successfully recovered pair
+                    Console.WriteLine($"kvp.Key was recovered!! Found on the known routerAddr: {kvp.Value.Item2}\n");
+                    knownRouterSuccesss = true;
+
+                    break;
+                }
+
+                if (!knownRouterSuccesss)
+                    return;
             }
-
-            if (CurrentWsPairServiceIndex >= PairServicesForReservesTuple.Count - 1)
-                CurrentWsPairServiceIndex = 0; // back to zero
-
-            IPairServices? pairServices = PairServicesForReservesTuple[CurrentWsPairServiceIndex++].Item2;
 
             if (pairServices is null)
             {
