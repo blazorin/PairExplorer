@@ -8,15 +8,15 @@ namespace Model.Services;
 
 public class PairServices : IPairServices
 {
-
     private readonly ExplorerContext _context;
     private readonly IMapper _mapper;
+
     public PairServices(ExplorerContext context, IMapper mapper)
     {
         _context = context;
         _mapper = mapper;
     }
-    
+
     public async Task<IEnumerable<PairDto>> GetPairs(string factoryAddr, int positionFrom, int ammounToTake)
     {
         List<Pair> pairs = await _context.Pairs.Where(p => p.RouterFactoryAddr == factoryAddr)
@@ -38,7 +38,7 @@ public class PairServices : IPairServices
             Console.WriteLine($"PairsCount for Factory: {factoryAddr} coulnt be obtained, so we assume its 0. \n");
             result = 0;
         }
-        
+
         return result;
     }
 
@@ -55,7 +55,7 @@ public class PairServices : IPairServices
     }
 
     public async Task<bool> PairExists(string pairAddr) => await _context.Pairs.AnyAsync(p => p.PairAddr == pairAddr);
-    
+
     public async Task<PairDto?> GetPairDataFromAddr(string pairAddr)
     {
         if (await PairExists(pairAddr))
@@ -73,7 +73,7 @@ public class PairServices : IPairServices
         if (await GetPairsCount(factoryAddr) != 0)
             return await
                 _context.Pairs
-                    .Where(p => p.RouterFactoryAddr == factoryAddr)
+                    .Where(p => p.RouterFactoryAddr == factoryAddr && p.PairDecimals == 0)
                     .Select(p => p.PairAddr) // This will speed up a lot
                     .ToArrayAsync(); // Heavy!
 
@@ -92,7 +92,22 @@ public class PairServices : IPairServices
         pairObj.Token1Reserves = parsedReserves[1];
 
         await _context.SaveChangesAsync();
+        return true;
+    }
 
+    public async Task<bool> UpdatePairDecimals(string pairAddr, TempDecimals decimals)
+    {
+        Pair? pairObj = await _context.Pairs
+            .Where(p => p.PairAddr == pairAddr).FirstOrDefaultAsync();
+
+        if (pairObj is null)
+            return false;
+
+        pairObj.PairDecimals = decimals.PairDecimals;
+        pairObj.Token0Decimals = decimals.Token0Decimals;
+        pairObj.Token1Decimals = decimals.Token1Decimals;
+
+        await _context.SaveChangesAsync();
         return true;
     }
 }

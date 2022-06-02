@@ -18,4 +18,5 @@ public interface IPairServices
     Task<string[]?> GetAllPairs(string factoryAddr);
 
     Task<bool> UpdatePairReserves(string pairAddr, List<string> parsedReserves);
+    Task<bool> UpdatePairDecimals(string pairAddr, TempDecimals decimals);
 }

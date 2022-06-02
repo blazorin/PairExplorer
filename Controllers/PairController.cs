@@ -113,4 +113,27 @@ public class PairController : ControllerBase
 
         return Ok(true);
     }
+
+    [HttpGet("decimals/start")]
+    public async Task<IActionResult> StartGettingDecimals()
+    {
+        if (Flow.GettingDecimals)
+            return BadRequest(new InternalServerError("get_decimals_already_running"));
+
+        Flow.GettingDecimals = true;
+        Task.Run(Flow.JustGetDecimals);
+
+        return Ok(true);
+    }
+
+    [HttpGet("decimals/stop")]
+    public async Task<IActionResult> StopGettingDecimals()
+    {
+        if (!Flow.GettingDecimals)
+            return BadRequest(new InternalServerError("get_decimals_not_running"));
+
+        Flow.GettingDecimals = false;
+
+        return Ok(true);
+    }
 }

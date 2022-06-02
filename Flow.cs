@@ -20,16 +20,17 @@ public static class Flow
     public static bool ExplorerRunning; // Global Switch
 
     public static bool UpdatingReserves; // Global Switch
+    public static bool GettingDecimals; // Global Switch
 
     private static readonly Dictionary<string, (string, string)> FactoryToContractMap = new()
     {
         {
             "0x5757371414417b8C6CAad45bAeF941aBc7d3Ab32",
-            ("0x1af4234a5895ed3a04621d2a844deb2b27286109", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff")
+            ("0xb8b3f33938f6b62e28df6a4d7060fb88e90db68f", "0xa5e0829caced8ffdd4de3c43696c57f7d7a678ff")
         }, //{Factory, Contract, Router}
         {
             "0xc35DADB65012eC5796536bD9864eD8773aBc74C4",
-            ("0x9a3590d31e23d85058ad9b5dd7a35c7fc023fa7c", "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
+            ("0x869e50f28e59d4996f7042cf9ee8991b2cb96a97", "0x1b02da8cb0d097eb8d57a175b88c7d8b47997506")
         } //Sushiswap Polygon
     };
 
@@ -54,7 +55,7 @@ public static class Flow
 
         foreach (var (factory, _) in FactoryToContractMap)
         {
-            if (!FactoryToPairServiceMap.Any())
+            if (FactoryToPairServiceMap.Count < FactoryToContractMap.Count)
             {
                 var scope = _serviceProvider.CreateScope();
 
@@ -146,7 +147,7 @@ public static class Flow
 
 
                 string request = StringConverter.ToGoodABI(
-                    "0xe86d80d300000000000000000000000000000000000000000000000000000000000000"
+                    $"0xe86d80d300000000000000000000000000000000000000000000000000000000000000"
                     + PolyHex.ToHex(fromIndex) + "00000000000000000000000000000000000000000000000000000000000000"
                     + PolyHex.ToHex(toPosition));
 
@@ -180,7 +181,6 @@ public static class Flow
                                       jsonPayload +
                                       "\n" + "FromIndex: " + fromIndex + " ToPos: " + toPosition + "\n" + "Contract: "
                                       + contractAddr + "\n \n" + "Response: " + jsonObj + "\n \n");
-                    break; // This factory pairs are now ready to update reserves.
                 }
 
                 string abiResponse = StringConverter.Remove0x(jsonObj["result"]?.ToString());
@@ -198,7 +198,7 @@ public static class Flow
                     break;
                 }
 
-                await Flow.SavePairsToDb(fetchedPairs, factoryAddr, pairServices);
+                await Flow.SavePairsToDb(fetchedPairs, factoryAddr, pairServices, fromIndex, toPosition);
                 await Task.Delay(30);
             }
         });
@@ -493,8 +493,6 @@ public static class Flow
                 return;
             }
 
-            await Task.Delay(50);
-
             Console.WriteLine(
                 $"Updated WS reserves for: {pairAddr} , T0: {parsedReserves[0]} , T1: {parsedReserves[1]} , currentWsPairAddrIndex: {CurrentWsPairServiceIndex}\n");
         });
@@ -502,10 +500,113 @@ public static class Flow
         return Task.FromResult(true);
     }
 
+    public static Task JustGetDecimals()
+    {
+        if (!GettingDecimals)
+            return Task.FromResult(false);
+
+        foreach (var kvp in FactoryToContractMap)
+        {
+            Task.Run(async () =>
+            {
+                IPairServices? pairServices = FactoryToPairServiceMap[kvp.Key];
+                if (pairServices is null)
+                    return;
+
+                string[]? allPairs = await pairServices.GetAllPairs(kvp.Key);
+                //string[]? allPairs = { "0x59153f27eefe07e5ece4f9304ebba1da6f53ca88" };
+
+                if (allPairs is null || allPairs.Length == 0)
+                {
+                    Console.WriteLine("\nallPairs was empty, null or lenght equals to zero.\n\n");
+                    return;
+                }
+
+                Console.WriteLine(
+                    $"\n \nStarting to fetch {allPairs.Length} pairs for its decimals. Factory: {kvp.Key}\n \n");
+
+                int count = 0;
+                foreach (string pairAddr in allPairs)
+                {
+                    if (!GettingDecimals)
+                        break;
+
+                    string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+
+                    // HTTP Client
+                    HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
+                    client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+
+                    string request = $"0xe3f28bf9000000000000000000000000{StringConverter.Remove0x(pairAddr)}";
+
+                    string gas = "0xBA43B7400"; // 800.000
+
+                    string jsonPayload = "{\n" +
+                                         "\t\"jsonrpc\":\"2.0\",\n" +
+                                         "\t\"method\":\"eth_call\",\n" +
+                                         "\t\"params\":[\n" +
+                                         "        {\n" +
+                                         "\"to\": \"" + kvp.Value.Item1 + "\",\n" +
+                                         "\"gas\": \"" + gas + "\",\n" +
+                                         "\"data\": \"" + request + "\"\n" +
+                                         "        }, \n" +
+                                         "    \"latest\"\n" +
+                                         "    ],\n" +
+                                         "\t\"id\":" + rnd.Next(600, 1200) + "\n" +
+                                         "}";
+
+                    var response = await client.SendAsync(
+                        new HttpRequestMessage(HttpMethod.Post, "")
+                            { Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json") });
+
+                    // Request Executed, now we threat the results
+
+                    JObject jsonObj = JObject.Parse(await response.Content.ReadAsStringAsync());
+
+                    if (!response.IsSuccessStatusCode || jsonObj.ContainsKey("error"))
+                    {
+                        Console.WriteLine("Error on Flow Request (prob Exec reverted) \n " + "Json Payload: " +
+                                          jsonPayload +
+                                          "\n" + "PairAddr: " + pairAddr + "\n" + "Contract: "
+                                          + kvp.Value.Item1 + "\n \n" + "Response: " + jsonObj + "\n \n");
+                        continue; // skip ownable (poopy erc20 token)
+                    }
+
+                    string abiResponse = StringConverter.Remove0x(jsonObj["result"]?.ToString());
+                    if (string.IsNullOrEmpty(abiResponse) || abiResponse.Length < 10)
+                    {
+                        Console.WriteLine("Error on ABI decode: " + abiResponse);
+                        return;
+                    }
+
+                    TempDecimals? decimals = ParseDecimalsABI(abiResponse);
+                    if (decimals is null)
+                    {
+                        Console.WriteLine($"\nParseDecimalsABI error\n ABI: {abiResponse}\n");
+                        continue;
+                    }
+
+                    bool result = await pairServices.UpdatePairDecimals(pairAddr, decimals);
+                    if (!result)
+                    {
+                        Console.WriteLine("HEY! Something went wrong on UpdatePairReserves");
+                        return;
+                    }
+
+                    count++;
+                    Console.WriteLine($"Updated Decimals for: {pairAddr}  => {count}");
+                }
+            });
+        }
+
+        return Task.FromResult(true);
+    }
+
 #pragma warning restore CS4014
 
     private static async Task<bool> SavePairsToDb(IEnumerable<string> stringPairs, string factoryAddr,
-        IPairServices pairServices)
+        IPairServices pairServices, int fromPos, int toPos)
     {
         if (stringPairs is null || !stringPairs.Any())
             return false;
@@ -517,7 +618,8 @@ public static class Flow
         bool result = await pairServices.SavePairs(readyPairs);
 
         if (result)
-            Console.WriteLine(readyPairs.Count() + " Pairs saved for factory: " + factoryAddr + "\n");
+            Console.WriteLine(readyPairs.Count() + " Pairs saved for factory: " + factoryAddr +
+                              $" => {fromPos}/{toPos}\n");
         else
             Console.WriteLine(readyPairs.Count() + " (ERROR) Pairs NOT saved for factory: " + factoryAddr + "\n");
 
@@ -536,5 +638,22 @@ public static class Flow
         splittedElems[1] = PolyHex.FromHex(splittedElems[1]); // Reserve1
 
         return splittedElems;
+    }
+
+    private static TempDecimals? ParseDecimalsABI(string abi)
+    {
+        List<string> splittedElems = StringConverter.Split(abi, 64);
+
+        if (!splittedElems.Any() || splittedElems.Count != 3)
+            return null;
+
+        TempDecimals decimals = new()
+        {
+            Token0Decimals = int.Parse(PolyHex.FromHex(splittedElems[0])),
+            Token1Decimals = int.Parse(PolyHex.FromHex(splittedElems[1])),
+            PairDecimals = int.Parse(PolyHex.FromHex(splittedElems[2]))
+        };
+
+        return decimals;
     }
 }
