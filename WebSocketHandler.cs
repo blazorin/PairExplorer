@@ -29,11 +29,23 @@ public static class WebSocketHandler
 
             using (var client = new WebsocketClient(url))
             {
-                client.ReconnectTimeout = TimeSpan.FromSeconds(30);
+                client.ReconnectTimeout = TimeSpan.FromSeconds(15);
 
                 client.ReconnectionHappened.Subscribe(info =>
                 {
                     Console.WriteLine("Reconnection happened, type: " + info.Type);
+                    Console.WriteLine("Fixing it!");
+                    
+                    client.Start();
+
+                    if (!FirstMessage)
+                    {
+                        string data =
+                            "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"logs\", {}]}"; // Register to logs
+                        client.Send(data);
+                    }
+
+                    exitEvent.WaitOne();
                 });
 
 

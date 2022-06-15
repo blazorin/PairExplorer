@@ -77,5 +77,6 @@ app.MapControllers();
 
 // Start Flow
 Task.Run(Flow.StartupStart);
+Task.Run(HeartbeatHandler.HeartStatusThread);
 
 app.Run();

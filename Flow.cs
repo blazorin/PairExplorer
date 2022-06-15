@@ -138,8 +138,8 @@ public static class Flow
                 // string hexDemo = PolyHex.ToHex(20);
                 //string deemo = StringConverter.Remove0x("0xaababab");
 
-                //string uri = "http://" + Constants.IP + ":" + Constants.WebPort + "/";
-                string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                //string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                string uri = $"https://polygon-rpc.com";
 
                 // HTTP Client
                 HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -264,7 +264,8 @@ public static class Flow
                         pairAddr = everyPairAddrForFactory[
                             currentPairAddrIndex++]; // Best way to avoid using incorrect index bc of this amount of concurrency.
 
-                    string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                    //string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                    string uri = $"https://polygon-rpc.com";
 
                     // HTTP Client
                     HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -430,7 +431,8 @@ public static class Flow
             // Find contract addr
             string contractAddr = kvp.Value.Item1;
 
-            string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+            //string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+            string uri = $"https://polygon-rpc.com";
 
             // HTTP Client
             HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
@@ -531,7 +533,8 @@ public static class Flow
                     if (!GettingDecimals)
                         break;
 
-                    string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                    //string uri = $"http://{Constants.IP}:{Constants.WebPort}/";
+                    string uri = $"https://polygon-rpc.com";
 
                     // HTTP Client
                     HttpClient client = new HttpClient { BaseAddress = new Uri(uri) };
