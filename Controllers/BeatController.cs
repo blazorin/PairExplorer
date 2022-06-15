@@ -16,7 +16,8 @@ public class BeatController : ControllerBase
         await Task.Delay(20);
 
         Server serverObj = HeartbeatHandler.ServerList.Single(s => s.ServerID == serverID);
-        serverObj.LastHeartbeat = DateTime.Now;
+        var datetimeCopy = DateTime.Now;
+        serverObj.LastHeartbeat = datetimeCopy;
         serverObj.NotifiedStatus = false;
 
         return Ok(true);

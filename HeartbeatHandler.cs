@@ -64,9 +64,11 @@ public class HeartbeatHandler
                 if (server.NotifiedStatus)
                     continue;
 
+                DateTime datetime_copy = server.LastHeartbeat;
+
                 if (server.Online)
                 {
-                    if (server.LastHeartbeat.AddSeconds(15) <
+                    if (datetime_copy.AddSeconds(15) <
                         DateTime.Now) // Add returns new Datetime instance, no worries.
                     {
                         Console.WriteLine("Lost connection to Server: " + server.Location + "    (" + server.ServerID +
@@ -87,7 +89,7 @@ public class HeartbeatHandler
                 }
                 else
                 {
-                    if (server.LastHeartbeat.AddSeconds(15) >
+                    if (datetime_copy.AddSeconds(15) >
                         DateTime.Now)
                     {
                         Console.WriteLine("Successfully received heartbeat from Server: " + server.Location + "    (" +
