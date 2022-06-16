@@ -97,7 +97,7 @@ public class HeartbeatHandler
                                           ")");
 
                         server.Online = true;
-                        server.NotifiedStatus = true;
+                        server.NotifiedStatus = false; // from first time, disconnection is being listened.
 
                         try
                         {
