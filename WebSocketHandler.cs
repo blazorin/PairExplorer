@@ -11,6 +11,8 @@ public static class WebSocketHandler
     public static bool FirstMessage;
     public static bool InstanceRunning;
 
+    private static WebsocketClient client;
+
     public static void Start()
     {
         if (!InstanceRunning)
@@ -27,7 +29,7 @@ public static class WebSocketHandler
             var url = new Uri($"ws://{Constants.IP}:{Constants.SocketPort}/");
 
 
-            var client = new WebsocketClient(url);
+            client = new WebsocketClient(url);
 
             client.ReconnectTimeout = TimeSpan.FromSeconds(15);
 
@@ -36,11 +38,19 @@ public static class WebSocketHandler
                 Console.WriteLine("Reconnection happened, type: " + info.Type);
                 Console.WriteLine("Fixing it!");
 
-                if (!FirstMessage)
+
+                if (!client.IsRunning)
                 {
-                    string data =
-                        "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"logs\", {}]}"; // Register to logs
-                    client.Send(data);
+                    client.Start();
+                }
+
+                string data =
+                    "{\"id\": 1, \"method\": \"eth_subscribe\", \"params\": [\"logs\", {}]}"; // Register to logs
+                client.Send(data);
+
+                if (!client.IsRunning)
+                {
+                    exitEvent.WaitOne();
                 }
             });
 
