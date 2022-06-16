@@ -30,14 +30,14 @@ public class HeartbeatHandler
     {
         new()
         {
-            ServerID = "0000000000000000000000000000000000000000000000000000000000000001",
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000002",
             LastHeartbeat = DateTime.Now,
-            Location = "(AWS) Ashbourg, USA",
+            Location = "(Equinix) Ashbourg, USA",
             NotifiedStatus = true // avoid startup spam
         },
         new()
         {
-            ServerID = "0000000000000000000000000000000000000000000000000000000000000002",
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000001",
             LastHeartbeat = DateTime.Now,
             Location = "(Sim-Networks) Frankfurt am Main, Germany",
             NotifiedStatus = true // avoid startup spam
