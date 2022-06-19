@@ -30,9 +30,37 @@ public class HeartbeatHandler
     {
         new()
         {
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000006",
+            LastHeartbeat = DateTime.Now,
+            Location = "(AWS) Corea-Seul",
+            NotifiedStatus = true // avoid startup spam
+        },
+        new()
+        {
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000005",
+            LastHeartbeat = DateTime.Now,
+            Location = "(AWS) Stockholm",
+            NotifiedStatus = true // avoid startup spam
+        },
+        new()
+        {
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000004",
+            LastHeartbeat = DateTime.Now,
+            Location = "(AWS) London",
+            NotifiedStatus = true // avoid startup spam
+        },
+        new()
+        {
+            ServerID = "0000000000000000000000000000000000000000000000000000000000000003",
+            LastHeartbeat = DateTime.Now,
+            Location = "(AWS) North California",
+            NotifiedStatus = true // avoid startup spam
+        },
+        new()
+        {
             ServerID = "0000000000000000000000000000000000000000000000000000000000000002",
             LastHeartbeat = DateTime.Now,
-            Location = "(Equinix) Ashbourg, USA",
+            Location = "(AWS) Ashbourg-Virginia",
             NotifiedStatus = true // avoid startup spam
         },
         new()
